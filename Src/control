@@ -1,0 +1,9 @@
+Package: com.shuanglong2.iosnethelper
+Name: iOSNetHelper
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Force campus LAN traffic through the gateway to work around AP isolation. Settings pane for Dopamine rootless.
+Maintainer: shuanglong2
+Author: shuanglong2
+Section: Networking
+Depends: firmware (>= 16.0), firmware (<< 18.0), preferenceloader

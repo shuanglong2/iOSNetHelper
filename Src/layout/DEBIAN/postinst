@@ -1,0 +1,26 @@
+#!/bin/sh
+PREFIX="/var/jb"
+if [ ! -d "$PREFIX" ]; then
+	PREFIX=""
+fi
+
+DAEMON="$PREFIX/usr/libexec/iosnethelperd"
+PLIST="$PREFIX/Library/LaunchDaemons/com.shuanglong2.iosnethelper.plist"
+STATUS_DIR="$PREFIX/var/mobile/Library/iOSNetHelper"
+
+mkdir -p "$STATUS_DIR"
+chown mobile:mobile "$STATUS_DIR" 2>/dev/null || true
+
+if [ -f "$DAEMON" ]; then
+	chown root:wheel "$DAEMON"
+	chmod 755 "$DAEMON"
+fi
+if [ -f "$PLIST" ]; then
+	chown root:wheel "$PLIST"
+	chmod 644 "$PLIST"
+	launchctl unload "$PLIST" >/dev/null 2>&1 || true
+	launchctl load "$PLIST" >/dev/null 2>&1 || true
+fi
+
+killall -9 Preferences >/dev/null 2>&1 || true
+exit 0

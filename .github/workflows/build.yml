@@ -1,0 +1,156 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  THEOS: ${{ github.workspace }}/theos
+  SDKVERSION: "16.5"
+
+jobs:
+  lint:
+    name: Format and syntax check
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Normalize maintainer scripts
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for path in Path("Src/layout/DEBIAN").iterdir():
+              data = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+              path.write_bytes(data)
+              print(f"normalized {path}")
+          PY
+
+      - name: Lint plists
+        run: |
+          set -euo pipefail
+          find Src -name '*.plist' -print | while read -r plist; do
+            echo "plutil -lint $plist"
+            plutil -lint "$plist"
+          done
+
+      - name: Check source formatting
+        run: |
+          set -euo pipefail
+          if ! command -v clang-format >/dev/null 2>&1; then
+            brew install clang-format
+          fi
+          files=$(find Src -type f \( -name '*.h' -o -name '*.m' -o -name '*.xm' \))
+          # shellcheck disable=SC2086
+          clang-format --dry-run --Werror $files
+          echo "clang-format check passed"
+
+  build:
+    name: Rootless package
+    runs-on: macos-15
+    needs: lint
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          clang -v
+          echo "THEOS=$THEOS"
+
+      - name: Install build tools
+        run: |
+          brew install ldid dpkg make
+          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
+
+      - name: Cache Theos and SDK
+        id: cache-theos
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/theos
+          key: theos-${{ runner.os }}-sdk${{ env.SDKVERSION }}-v1
+
+      - name: Install Theos
+        if: steps.cache-theos.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$THEOS"
+          mkdir -p "$THEOS/sdks"
+          curl -L --retry 3 -o /tmp/iPhoneOS16.5.sdk.tar.xz \
+            https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz
+          tar -xJf /tmp/iPhoneOS16.5.sdk.tar.xz -C "$THEOS/sdks"
+          test -d "$THEOS/sdks/iPhoneOS16.5.sdk"
+          test -f "$THEOS/sdks/iPhoneOS16.5.sdk/System/Library/PrivateFrameworks/Preferences.framework/Preferences.tbd"
+
+      - name: Restore SDK if cache is incomplete
+        if: steps.cache-theos.outputs.cache-hit == 'true'
+        run: |
+          set -euo pipefail
+          if [ ! -d "$THEOS/sdks/iPhoneOS16.5.sdk" ]; then
+            mkdir -p "$THEOS/sdks"
+            curl -L --retry 3 -o /tmp/iPhoneOS16.5.sdk.tar.xz \
+              https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz
+            tar -xJf /tmp/iPhoneOS16.5.sdk.tar.xz -C "$THEOS/sdks"
+          fi
+          test -f "$THEOS/include/rootless.h"
+
+      - name: Syntax check against iOS SDK
+        run: |
+          set -euo pipefail
+          SDK="$THEOS/sdks/iPhoneOS16.5.sdk"
+          clang -fsyntax-only -target arm64-apple-ios16.0 -isysroot "$SDK" \
+            -I"$THEOS/include" -ISrc -fobjc-arc \
+            Src/daemon/NHPrefs.m Src/daemon/NHNetInfo.m Src/daemon/NHRoute.m Src/daemon/NHEngine.m Src/daemon/main.m
+          clang -fsyntax-only -target arm64e-apple-ios16.0 -isysroot "$SDK" \
+            -I"$THEOS/include" -ISrc -fobjc-arc \
+            Src/daemon/NHPrefs.m Src/daemon/NHNetInfo.m Src/daemon/NHRoute.m Src/daemon/NHEngine.m Src/daemon/main.m
+          echo "daemon syntax check passed for arm64 and arm64e"
+
+      - name: Build rootless package
+        working-directory: Src
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          for path in Path("layout/DEBIAN").iterdir():
+              data = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+              path.write_bytes(data)
+          PY
+          chmod 755 layout/DEBIAN/postinst layout/DEBIAN/prerm layout/DEBIAN/postrm
+          make clean
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          ls -la packages
+          dpkg-deb -I packages/*.deb
+          dpkg-deb -c packages/*.deb
+
+      - name: Verify fat binary architectures
+        working-directory: Src
+        run: |
+          set -euo pipefail
+          deb="$(ls packages/*.deb | head -n 1)"
+          rm -rf /tmp/nh-deb
+          mkdir -p /tmp/nh-deb
+          dpkg-deb -x "$deb" /tmp/nh-deb
+          file /tmp/nh-deb/var/jb/usr/libexec/iosnethelperd
+          file /tmp/nh-deb/var/jb/Library/PreferenceBundles/iOSNetHelper.bundle/iOSNetHelper
+          lipo -info /tmp/nh-deb/var/jb/usr/libexec/iosnethelperd
+          lipo -info /tmp/nh-deb/var/jb/Library/PreferenceBundles/iOSNetHelper.bundle/iOSNetHelper
+          lipo -info /tmp/nh-deb/var/jb/usr/libexec/iosnethelperd | grep -q arm64
+          lipo -info /tmp/nh-deb/var/jb/usr/libexec/iosnethelperd | grep -q arm64e
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: iOSNetHelper-rootless
+          path: Src/packages/*.deb
+          if-no-files-found: error

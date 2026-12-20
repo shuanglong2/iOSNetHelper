@@ -1,0 +1,9 @@
+#!/bin/sh
+PREFIX="/var/jb"
+if [ ! -d "$PREFIX" ]; then
+	PREFIX=""
+fi
+
+rm -rf "$PREFIX/var/mobile/Library/iOSNetHelper"
+killall -9 Preferences >/dev/null 2>&1 || true
+exit 0
