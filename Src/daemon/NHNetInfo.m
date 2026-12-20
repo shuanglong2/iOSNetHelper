@@ -2,7 +2,7 @@
 #import <arpa/inet.h>
 #import <ifaddrs.h>
 #import <net/if.h>
-#import <SystemConfiguration/SystemConfiguration.h>
+#import "NHSC.h"
 
 BOOL NHParseIPv4(NSString *text, uint32_t *outHostOrder) {
 	if (text.length == 0 || !outHostOrder) {
@@ -42,7 +42,7 @@ BOOL NHAddressInNetwork(uint32_t address, uint32_t network, NSInteger prefix) {
 }
 
 static NSDictionary *NHCopyDynamicDict(SCDynamicStoreRef store, NSString *key) {
-	CFPropertyListRef value = SCDynamicStoreCopyValue(store, (__bridge CFStringRef)key);
+	CFPropertyListRef value = NHSCDynamicStoreCopyValue(store, (__bridge CFStringRef)key);
 	if (!value) {
 		return nil;
 	}
@@ -128,7 +128,7 @@ static NSString *NHFindInterfaceInNetwork(NSString *network, NSInteger prefix) {
 	}
 	info.interfaceName = iface;
 
-	SCDynamicStoreRef store = SCDynamicStoreCreate(NULL, CFSTR("com.shuanglong2.iosnethelper"), NULL, NULL);
+	SCDynamicStoreRef store = NHSCDynamicStoreCreate(CFSTR("com.shuanglong2.iosnethelper"), NULL, NULL);
 	if (store) {
 		NSDictionary *ipv4 =
 		    NHCopyDynamicDict(store, [NSString stringWithFormat:@"State:/Network/Interface/%@/IPv4", iface]);

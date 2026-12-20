@@ -1,5 +1,5 @@
 #import <Foundation/Foundation.h>
-#import <SystemConfiguration/SystemConfiguration.h>
+#import "NHSC.h"
 #import <notify.h>
 #import <signal.h>
 #import "NHCommon.h"
@@ -42,14 +42,14 @@ int main(int argc, char *argv[]) {
 		                         });
 
 		SCDynamicStoreContext context = {0, NULL, NULL, NULL, NULL};
-		gStore = SCDynamicStoreCreate(NULL, CFSTR("com.shuanglong2.iosnethelper.daemon"), NHStoreCallback, &context);
+		gStore = NHSCDynamicStoreCreate(CFSTR("com.shuanglong2.iosnethelper.daemon"), NHStoreCallback, &context);
 		if (gStore) {
 			NSArray *keys = @[
 				@"State:/Network/Global/IPv4", @"State:/Network/Interface/en0/IPv4",
 				@"State:/Network/Interface/en0/AirPort"
 			];
-			SCDynamicStoreSetNotificationKeys(gStore, (__bridge CFArrayRef)keys, NULL);
-			CFRunLoopSourceRef source = SCDynamicStoreCreateRunLoopSource(NULL, gStore, 0);
+			NHSCDynamicStoreSetNotificationKeys(gStore, (__bridge CFArrayRef)keys, NULL);
+			CFRunLoopSourceRef source = NHSCDynamicStoreCreateRunLoopSource(gStore);
 			if (source) {
 				CFRunLoopAddSource(CFRunLoopGetMain(), source, kCFRunLoopDefaultMode);
 				CFRelease(source);

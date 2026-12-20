@@ -112,9 +112,9 @@ jobs:
           INCLUDES=(-I"$THEOS/include" -I"$THEOS/vendor/include" -ISrc -ISrc/daemon)
           FLAGS=(-fsyntax-only -isysroot "$SDK" -fobjc-arc -Wno-unavailable-declarations -DTHEOS_PACKAGE_INSTALL_PREFIX=\"/var/jb\")
           clang "${FLAGS[@]}" -target arm64-apple-ios16.0 "${INCLUDES[@]}" \
-            Src/daemon/NHPrefs.m Src/daemon/NHNetInfo.m Src/daemon/NHRoute.m Src/daemon/NHEngine.m Src/daemon/main.m
+            Src/daemon/NHPrefs.m Src/daemon/NHNetInfo.m Src/daemon/NHRoute.m Src/daemon/NHEngine.m Src/daemon/NHSC.m Src/daemon/main.m
           clang "${FLAGS[@]}" -target arm64e-apple-ios16.0 "${INCLUDES[@]}" \
-            Src/daemon/NHPrefs.m Src/daemon/NHNetInfo.m Src/daemon/NHRoute.m Src/daemon/NHEngine.m Src/daemon/main.m
+            Src/daemon/NHPrefs.m Src/daemon/NHNetInfo.m Src/daemon/NHRoute.m Src/daemon/NHEngine.m Src/daemon/NHSC.m Src/daemon/main.m
           echo "daemon syntax check passed for arm64 and arm64e"
 
       - name: Build rootless package

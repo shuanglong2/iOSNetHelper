@@ -7,7 +7,7 @@ INSTALL_TARGET_PROCESSES = Preferences
 include $(THEOS)/makefiles/common.mk
 
 TOOL_NAME = iosnethelperd
-iosnethelperd_FILES = daemon/main.m daemon/NHPrefs.m daemon/NHNetInfo.m daemon/NHRoute.m daemon/NHEngine.m
+iosnethelperd_FILES = daemon/main.m daemon/NHPrefs.m daemon/NHNetInfo.m daemon/NHRoute.m daemon/NHEngine.m daemon/NHSC.m
 iosnethelperd_CFLAGS = -fobjc-arc -I$(THEOS_PROJECT_DIR) -I$(THEOS_PROJECT_DIR)/daemon -Wno-deprecated-declarations -Wno-unavailable-declarations
 iosnethelperd_FRAMEWORKS = Foundation SystemConfiguration
 iosnethelperd_CODESIGN_FLAGS = -S$(THEOS_PROJECT_DIR)/daemon/entitlements.plist
