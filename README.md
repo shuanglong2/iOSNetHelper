@@ -32,7 +32,7 @@ Dopamine rootless 插件, 用来在开启了 AP 隔离、但没有 ACL 的校园
 ## 目录
 
 - `Src`: 插件源码
-- `Ref`: ellekit 与 PreferenceLoader 参考源码
+- `Ref`: 本地参考用的 ellekit 与 PreferenceLoader 源码, 不纳入 git 追踪
 - `Publish`: GitHub Actions 云编译产物
 
 ## 编译
