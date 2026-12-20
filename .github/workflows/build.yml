@@ -46,8 +46,9 @@ jobs:
       - name: Check source formatting
         run: |
           set -euo pipefail
-          python3 -m pip install 'clang-format==23.1.8'
-          CF="$(python3 -c 'import clang_format, pathlib; print(pathlib.Path(clang_format.__file__).resolve().parent / "data" / "bin" / "clang-format")')"
+          python3 -m venv "$RUNNER_TEMP/cfenv"
+          "$RUNNER_TEMP/cfenv/bin/pip" install 'clang-format==23.1.8'
+          CF="$RUNNER_TEMP/cfenv/bin/clang-format"
           "$CF" --version
           files=$(find Src -type f \( -name '*.h' -o -name '*.m' -o -name '*.xm' \))
           # shellcheck disable=SC2086
