@@ -8,14 +8,14 @@ include $(THEOS)/makefiles/common.mk
 
 TOOL_NAME = iosnethelperd
 iosnethelperd_FILES = daemon/main.m daemon/NHPrefs.m daemon/NHNetInfo.m daemon/NHRoute.m daemon/NHEngine.m
-iosnethelperd_CFLAGS = -fobjc-arc -I$(THEOS_PROJECT_DIR) -Wno-deprecated-declarations
+iosnethelperd_CFLAGS = -fobjc-arc -I$(THEOS_PROJECT_DIR) -I$(THEOS_PROJECT_DIR)/daemon -Wno-deprecated-declarations -Wno-unavailable-declarations
 iosnethelperd_FRAMEWORKS = Foundation SystemConfiguration
 iosnethelperd_CODESIGN_FLAGS = -S$(THEOS_PROJECT_DIR)/daemon/entitlements.plist
 iosnethelperd_INSTALL_PATH = /usr/libexec
 
 BUNDLE_NAME = iOSNetHelper
 iOSNetHelper_FILES = prefs/NHRootListController.m
-iOSNetHelper_CFLAGS = -fobjc-arc -I$(THEOS_PROJECT_DIR)
+iOSNetHelper_CFLAGS = -fobjc-arc -I$(THEOS_PROJECT_DIR) -Wno-unavailable-declarations
 iOSNetHelper_FRAMEWORKS = UIKit
 iOSNetHelper_PRIVATE_FRAMEWORKS = Preferences
 iOSNetHelper_INSTALL_PATH = /Library/PreferenceBundles
