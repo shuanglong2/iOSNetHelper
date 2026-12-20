@@ -62,13 +62,10 @@ static NSInteger NHIntegerValue(NSDictionary *dict, NSString *key, NSInteger fal
 	if (!other) {
 		return NO;
 	}
-	return self.enabled == other.enabled
-		&& self.requireLocalMatch == other.requireLocalMatch
-		&& self.prefix == other.prefix
-		&& [self.network isEqualToString:other.network]
-		&& [self.gateway isEqualToString:other.gateway]
-		&& [self.ssid isEqualToString:other.ssid]
-		&& [self.interfaceName isEqualToString:other.interfaceName];
+	return self.enabled == other.enabled && self.requireLocalMatch == other.requireLocalMatch &&
+	       self.prefix == other.prefix && [self.network isEqualToString:other.network] &&
+	       [self.gateway isEqualToString:other.gateway] && [self.ssid isEqualToString:other.ssid] &&
+	       [self.interfaceName isEqualToString:other.interfaceName];
 }
 
 @end

@@ -109,12 +109,8 @@ static int NHOpenRouteSocket(void) {
 	return fd;
 }
 
-static int NHWriteRouteMessage(int type,
-							   int flags,
-							   int ifscope,
-							   const struct sockaddr *dst,
-							   const struct sockaddr *gate,
-							   const struct sockaddr *mask) {
+static int NHWriteRouteMessage(int type, int flags, int ifscope, const struct sockaddr *dst,
+                               const struct sockaddr *gate, const struct sockaddr *mask) {
 	struct {
 		struct rt_msghdr hdr;
 		char data[512];
@@ -258,12 +254,14 @@ static int NHAddGatewayRoute(uint32_t network, uint32_t mask, uint32_t gateway) 
 	NHFillSockaddrIn(&gate, gateway);
 	NHFillSockaddrIn(&netmask, mask);
 	int flags = RTF_UP | RTF_GATEWAY | RTF_STATIC;
-	if (NHWriteRouteMessage(RTM_ADD, flags, 0, (struct sockaddr *)&dst, (struct sockaddr *)&gate, (struct sockaddr *)&netmask) == 0) {
+	if (NHWriteRouteMessage(RTM_ADD, flags, 0, (struct sockaddr *)&dst, (struct sockaddr *)&gate,
+	                        (struct sockaddr *)&netmask) == 0) {
 		return 0;
 	}
 	if (errno == EEXIST) {
 		NHWriteRouteMessage(RTM_DELETE, RTF_UP, 0, (struct sockaddr *)&dst, NULL, (struct sockaddr *)&netmask);
-		return NHWriteRouteMessage(RTM_ADD, flags, 0, (struct sockaddr *)&dst, (struct sockaddr *)&gate, (struct sockaddr *)&netmask);
+		return NHWriteRouteMessage(RTM_ADD, flags, 0, (struct sockaddr *)&dst, (struct sockaddr *)&gate,
+		                           (struct sockaddr *)&netmask);
 	}
 	return -1;
 }
@@ -294,7 +292,8 @@ static int NHAddInterfaceNetRoute(uint32_t network, uint32_t mask, const char *i
 		return -1;
 	}
 	int flags = RTF_UP | RTF_CLONING | RTF_STATIC;
-	if (NHWriteRouteMessage(RTM_ADD, flags, 0, (struct sockaddr *)&dst, (struct sockaddr *)&sdl, (struct sockaddr *)&netmask) == 0) {
+	if (NHWriteRouteMessage(RTM_ADD, flags, 0, (struct sockaddr *)&dst, (struct sockaddr *)&sdl,
+	                        (struct sockaddr *)&netmask) == 0) {
 		return 0;
 	}
 	if (errno == EEXIST) {
@@ -364,7 +363,8 @@ static NHRouteResult *NHMakeResult(BOOL success, NSString *message) {
 		struct sockaddr *rti_info[RTAX_MAX];
 		NHParseAddrs(rtm->rtm_addrs, (struct sockaddr *)(rtm + 1), rti_info);
 		uint32_t gw = 0;
-		if (rti_info[RTAX_GATEWAY] && rti_info[RTAX_GATEWAY]->sa_family == AF_INET && NHIPv4FromSockaddr(rti_info[RTAX_GATEWAY], &gw)) {
+		if (rti_info[RTAX_GATEWAY] && rti_info[RTAX_GATEWAY]->sa_family == AF_INET &&
+		    NHIPv4FromSockaddr(rti_info[RTAX_GATEWAY], &gw)) {
 			result.lookupGateway = NHIPv4String(gw);
 		} else if (rti_info[RTAX_GATEWAY] && rti_info[RTAX_GATEWAY]->sa_family == AF_LINK) {
 			result.lookupGateway = @"link";
@@ -374,16 +374,15 @@ static NHRouteResult *NHMakeResult(BOOL success, NSString *message) {
 			result.lookupInterface = [NSString stringWithUTF8String:ifname];
 		}
 		result.success = YES;
-		result.message = [NSString stringWithFormat:@"via %@ dev %@", result.lookupGateway ?: @"?", result.lookupInterface ?: @"?"];
+		result.message =
+		    [NSString stringWithFormat:@"via %@ dev %@", result.lookupGateway ?: @"?", result.lookupInterface ?: @"?"];
 		break;
 	}
 	close(fd);
 	return result;
 }
 
-+ (BOOL)isForceGatewayActiveForNetwork:(NSString *)network
-								prefix:(NSInteger)prefix
-							   gateway:(NSString *)gateway {
++ (BOOL)isForceGatewayActiveForNetwork:(NSString *)network prefix:(NSInteger)prefix gateway:(NSString *)gateway {
 	uint32_t net = 0, gw = 0;
 	if (!NHParseIPv4(network, &net) || !NHParseIPv4(gateway, &gw)) {
 		return NO;
@@ -412,10 +411,10 @@ static NHRouteResult *NHMakeResult(BOOL success, NSString *message) {
 }
 
 + (NHRouteResult *)applyForceGatewayWithNetwork:(NSString *)network
-										 prefix:(NSInteger)prefix
-										gateway:(NSString *)gateway
-									  interface:(NSString *)interfaceName
-										localIP:(NSString *)localIP {
+                                         prefix:(NSInteger)prefix
+                                        gateway:(NSString *)gateway
+                                      interface:(NSString *)interfaceName
+                                        localIP:(NSString *)localIP {
 	uint32_t net = 0, gw = 0, local = 0;
 	if (!NHParseIPv4(network, &net) || !NHParseIPv4(gateway, &gw)) {
 		return NHMakeResult(NO, @"网段或网关地址无效");
@@ -448,7 +447,8 @@ static NHRouteResult *NHMakeResult(BOOL success, NSString *message) {
 			continue;
 		}
 		if (!entry.isHost && entry.mask == mask && (entry.dest & mask) == net) {
-			if (entry.hasGatewayIP && entry.gateway == gw && (entry.flags & RTF_GATEWAY) && (entry.flags & RTF_IFSCOPE) == 0) {
+			if (entry.hasGatewayIP && entry.gateway == gw && (entry.flags & RTF_GATEWAY) &&
+			    (entry.flags & RTF_IFSCOPE) == 0) {
 				continue;
 			}
 			NHDeleteEntry(entry);
@@ -470,16 +470,17 @@ static NHRouteResult *NHMakeResult(BOOL success, NSString *message) {
 	NHRouteResult *result = NHMakeResult(YES, @"已强制经网关转发");
 	result.lookupGateway = lookup.lookupGateway;
 	result.lookupInterface = lookup.lookupInterface;
-	if (lookup.success && lookup.lookupGateway.length > 0 && ![lookup.lookupGateway isEqualToString:gateway] && ![lookup.lookupGateway isEqualToString:@"link"]) {
+	if (lookup.success && lookup.lookupGateway.length > 0 && ![lookup.lookupGateway isEqualToString:gateway] &&
+	    ![lookup.lookupGateway isEqualToString:@"link"]) {
 		result.message = [NSString stringWithFormat:@"路由已写入, 当前查询结果: %@", lookup.message];
 	}
 	return result;
 }
 
 + (NHRouteResult *)restoreOnLinkWithNetwork:(NSString *)network
-									prefix:(NSInteger)prefix
-								   gateway:(NSString *)gateway
-								 interface:(NSString *)interfaceName {
+                                     prefix:(NSInteger)prefix
+                                    gateway:(NSString *)gateway
+                                  interface:(NSString *)interfaceName {
 	uint32_t net = 0, gw = 0;
 	if (!NHParseIPv4(network, &net) || !NHParseIPv4(gateway, &gw)) {
 		return NHMakeResult(NO, @"网段或网关地址无效");
@@ -491,7 +492,8 @@ static NHRouteResult *NHMakeResult(BOOL success, NSString *message) {
 	NSArray<NSData *> *entries = NHDumpIPv4Routes();
 	for (NSUInteger i = 0; i < entries.count; i++) {
 		NHRouteEntry entry = NHEntryAt(entries, i);
-		if (!entry.isHost && entry.mask == mask && (entry.dest & mask) == net && entry.hasGatewayIP && entry.gateway == gw) {
+		if (!entry.isHost && entry.mask == mask && (entry.dest & mask) == net && entry.hasGatewayIP &&
+		    entry.gateway == gw) {
 			NHDeleteEntry(entry);
 		}
 	}

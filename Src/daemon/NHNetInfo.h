@@ -4,16 +4,16 @@
 
 @interface NHNetInfo : NSObject
 
-@property (nonatomic, copy) NSString *interfaceName;
-@property (nonatomic, copy) NSString *localIP;
-@property (nonatomic, copy) NSString *subnetMask;
-@property (nonatomic, copy) NSString *router;
-@property (nonatomic, copy) NSString *ssid;
-@property (nonatomic, assign) BOOL wifiAssociated;
+@property(nonatomic, copy) NSString *interfaceName;
+@property(nonatomic, copy) NSString *localIP;
+@property(nonatomic, copy) NSString *subnetMask;
+@property(nonatomic, copy) NSString *router;
+@property(nonatomic, copy) NSString *ssid;
+@property(nonatomic, assign) BOOL wifiAssociated;
 
 + (instancetype)currentInfoForInterface:(NSString *)interfaceName
-						preferredNetwork:(NSString *)network
-								  prefix:(NSInteger)prefix;
+                       preferredNetwork:(NSString *)network
+                                 prefix:(NSInteger)prefix;
 
 @end
 

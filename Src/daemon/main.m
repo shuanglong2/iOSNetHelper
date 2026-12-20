@@ -35,17 +35,17 @@ int main(int argc, char *argv[]) {
 		});
 
 		int networkToken = 0;
-		notify_register_dispatch("com.apple.system.config.network_change", &networkToken, dispatch_get_main_queue(), ^(int token) {
-			(void)token;
-			[NHEngine evaluateAndApply];
-		});
+		notify_register_dispatch("com.apple.system.config.network_change", &networkToken, dispatch_get_main_queue(),
+		                         ^(int token) {
+			                         (void)token;
+			                         [NHEngine evaluateAndApply];
+		                         });
 
 		SCDynamicStoreContext context = {0, NULL, NULL, NULL, NULL};
 		gStore = SCDynamicStoreCreate(NULL, CFSTR("com.shuanglong2.iosnethelper.daemon"), NHStoreCallback, &context);
 		if (gStore) {
 			NSArray *keys = @[
-				@"State:/Network/Global/IPv4",
-				@"State:/Network/Interface/en0/IPv4",
+				@"State:/Network/Global/IPv4", @"State:/Network/Interface/en0/IPv4",
 				@"State:/Network/Interface/en0/AirPort"
 			];
 			SCDynamicStoreSetNotificationKeys(gStore, (__bridge CFArrayRef)keys, NULL);
@@ -57,7 +57,8 @@ int main(int argc, char *argv[]) {
 		}
 
 		gTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
-		dispatch_source_set_timer(gTimer, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), 2 * NSEC_PER_SEC, 500 * NSEC_PER_MSEC);
+		dispatch_source_set_timer(gTimer, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC), 2 * NSEC_PER_SEC,
+		                          500 * NSEC_PER_MSEC);
 		dispatch_source_set_event_handler(gTimer, ^{
 			[NHEngine evaluateAndApply];
 		});

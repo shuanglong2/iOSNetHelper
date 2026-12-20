@@ -46,12 +46,12 @@ jobs:
       - name: Check source formatting
         run: |
           set -euo pipefail
-          if ! command -v clang-format >/dev/null 2>&1; then
-            brew install clang-format
-          fi
+          python3 -m pip install 'clang-format==23.1.8'
+          CF="$(python3 -c 'import clang_format, pathlib; print(pathlib.Path(clang_format.__file__).resolve().parent / "data" / "bin" / "clang-format")')"
+          "$CF" --version
           files=$(find Src -type f \( -name '*.h' -o -name '*.m' -o -name '*.xm' \))
           # shellcheck disable=SC2086
-          clang-format --dry-run --Werror $files
+          "$CF" --dry-run --Werror $files
           echo "clang-format check passed"
 
   build:

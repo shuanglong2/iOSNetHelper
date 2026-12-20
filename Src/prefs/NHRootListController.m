@@ -22,13 +22,13 @@
 	NSMutableDictionary *dict = [[NSMutableDictionary alloc] initWithContentsOfFile:[self prefsPath]];
 	if (!dict) {
 		dict = [@{
-			@"enabled": @NO,
-			@"requireLocalMatch": @YES,
-			@"network": @NH_DEFAULT_NETWORK,
-			@"prefix": @NH_DEFAULT_PREFIX,
-			@"gateway": @NH_DEFAULT_GATEWAY,
-			@"ssid": @"",
-			@"interface": @NH_DEFAULT_INTERFACE
+			@"enabled" : @NO,
+			@"requireLocalMatch" : @YES,
+			@"network" : @NH_DEFAULT_NETWORK,
+			@"prefix" : @NH_DEFAULT_PREFIX,
+			@"gateway" : @NH_DEFAULT_GATEWAY,
+			@"ssid" : @"",
+			@"interface" : @NH_DEFAULT_INTERFACE
 		} mutableCopy];
 	}
 	return dict;
@@ -57,9 +57,9 @@
 	}
 	NSString *path = [self prefsPath];
 	[[NSFileManager defaultManager] createDirectoryAtPath:[path stringByDeletingLastPathComponent]
-							 withIntermediateDirectories:YES
-											  attributes:nil
-												   error:nil];
+	                          withIntermediateDirectories:YES
+	                                           attributes:nil
+	                                                error:nil];
 	[prefs writeToFile:path atomically:YES];
 	notify_post(NH_NOTIFY_RELOAD);
 }

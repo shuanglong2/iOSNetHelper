@@ -16,14 +16,15 @@ static NSString *NHStatusPath(void) {
 static void NHWriteStatus(NSDictionary *status) {
 	NSString *path = NHStatusPath();
 	[[NSFileManager defaultManager] createDirectoryAtPath:[path stringByDeletingLastPathComponent]
-							 withIntermediateDirectories:YES
-											  attributes:nil
-												   error:nil];
+	                          withIntermediateDirectories:YES
+	                                           attributes:nil
+	                                                error:nil];
 	[status writeToFile:path atomically:YES];
 	notify_post(NH_NOTIFY_STATUS);
 }
 
-static NSDictionary *NHStatusDict(NHPrefs *prefs, NHNetInfo *info, NSString *state, NSString *message, NHRouteResult *lookup) {
+static NSDictionary *NHStatusDict(NHPrefs *prefs, NHNetInfo *info, NSString *state, NSString *message,
+                                  NHRouteResult *lookup) {
 	NSMutableDictionary *dict = [NSMutableDictionary dictionary];
 	dict[@"state"] = state ?: @"";
 	dict[@"message"] = message ?: @"";
@@ -48,7 +49,8 @@ static BOOL NHShouldApply(NHPrefs *prefs, NHNetInfo *info, NSString **reason) {
 	}
 
 	uint32_t local = 0, network = 0, gateway = 0;
-	if (!NHParseIPv4(info.localIP, &local) || !NHParseIPv4(prefs.network, &network) || !NHParseIPv4(prefs.gateway, &gateway)) {
+	if (!NHParseIPv4(info.localIP, &local) || !NHParseIPv4(prefs.network, &network) ||
+	    !NHParseIPv4(prefs.gateway, &gateway)) {
 		*reason = @"地址配置无效";
 		return NO;
 	}
@@ -75,12 +77,12 @@ static BOOL NHShouldApply(NHPrefs *prefs, NHNetInfo *info, NSString **reason) {
 		return;
 	}
 	NHNetInfo *info = [NHNetInfo currentInfoForInterface:gAppliedPrefs.interfaceName
-									   preferredNetwork:gAppliedPrefs.network
-												 prefix:gAppliedPrefs.prefix];
+	                                    preferredNetwork:gAppliedPrefs.network
+	                                              prefix:gAppliedPrefs.prefix];
 	NHRouteResult *restore = [NHRoute restoreOnLinkWithNetwork:gAppliedPrefs.network
-													   prefix:gAppliedPrefs.prefix
-													  gateway:gAppliedPrefs.gateway
-													interface:info.interfaceName ?: gAppliedPrefs.interfaceName];
+	                                                    prefix:gAppliedPrefs.prefix
+	                                                   gateway:gAppliedPrefs.gateway
+	                                                 interface:info.interfaceName ?: gAppliedPrefs.interfaceName];
 	gApplied = NO;
 	NHWriteStatus(NHStatusDict(gAppliedPrefs, info, @"restored", restore.message, restore));
 	gAppliedPrefs = nil;
@@ -89,8 +91,8 @@ static BOOL NHShouldApply(NHPrefs *prefs, NHNetInfo *info, NSString **reason) {
 + (void)evaluateAndApply {
 	NHPrefs *prefs = [NHPrefs loadFromDisk];
 	NHNetInfo *info = [NHNetInfo currentInfoForInterface:prefs.interfaceName
-									   preferredNetwork:prefs.network
-												 prefix:prefs.prefix];
+	                                    preferredNetwork:prefs.network
+	                                              prefix:prefs.prefix];
 
 	if (gApplied && gAppliedPrefs && ![gAppliedPrefs isEqualToPrefs:prefs]) {
 		[self restoreIfNeeded];
@@ -106,14 +108,16 @@ static BOOL NHShouldApply(NHPrefs *prefs, NHNetInfo *info, NSString **reason) {
 		return;
 	}
 
-	BOOL alreadyActive = [NHRoute isForceGatewayActiveForNetwork:prefs.network prefix:prefs.prefix gateway:prefs.gateway];
+	BOOL alreadyActive = [NHRoute isForceGatewayActiveForNetwork:prefs.network
+	                                                      prefix:prefs.prefix
+	                                                     gateway:prefs.gateway];
 	NHRouteResult *apply = nil;
 	if (!alreadyActive || !gApplied) {
 		apply = [NHRoute applyForceGatewayWithNetwork:prefs.network
-											   prefix:prefs.prefix
-											  gateway:prefs.gateway
-											interface:info.interfaceName
-											  localIP:info.localIP];
+		                                       prefix:prefs.prefix
+		                                      gateway:prefs.gateway
+		                                    interface:info.interfaceName
+		                                      localIP:info.localIP];
 	} else {
 		apply = [NHRouteResult new];
 		apply.success = YES;

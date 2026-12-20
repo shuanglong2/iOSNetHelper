@@ -118,8 +118,8 @@ static NSString *NHFindInterfaceInNetwork(NSString *network, NSInteger prefix) {
 @implementation NHNetInfo
 
 + (instancetype)currentInfoForInterface:(NSString *)interfaceName
-						preferredNetwork:(NSString *)network
-								  prefix:(NSInteger)prefix {
+                       preferredNetwork:(NSString *)network
+                                 prefix:(NSInteger)prefix {
 	NHNetInfo *info = [[NHNetInfo alloc] init];
 	NSString *iface = interfaceName.length > 0 ? interfaceName : @"en0";
 	NSString *matched = NHFindInterfaceInNetwork(network, prefix);
@@ -130,7 +130,8 @@ static NSString *NHFindInterfaceInNetwork(NSString *network, NSInteger prefix) {
 
 	SCDynamicStoreRef store = SCDynamicStoreCreate(NULL, CFSTR("com.shuanglong2.iosnethelper"), NULL, NULL);
 	if (store) {
-		NSDictionary *ipv4 = NHCopyDynamicDict(store, [NSString stringWithFormat:@"State:/Network/Interface/%@/IPv4", iface]);
+		NSDictionary *ipv4 =
+		    NHCopyDynamicDict(store, [NSString stringWithFormat:@"State:/Network/Interface/%@/IPv4", iface]);
 		NSArray *addresses = ipv4[@"Addresses"];
 		NSArray *masks = ipv4[@"SubnetMasks"];
 		if ([addresses isKindOfClass:[NSArray class]] && addresses.count > 0) {
@@ -146,13 +147,15 @@ static NSString *NHFindInterfaceInNetwork(NSString *network, NSInteger prefix) {
 		}
 		NSDictionary *serviceIPv4 = nil;
 		if ([global[@"PrimaryService"] isKindOfClass:[NSString class]]) {
-			serviceIPv4 = NHCopyDynamicDict(store, [NSString stringWithFormat:@"State:/Network/Service/%@/IPv4", global[@"PrimaryService"]]);
+			serviceIPv4 = NHCopyDynamicDict(
+			    store, [NSString stringWithFormat:@"State:/Network/Service/%@/IPv4", global[@"PrimaryService"]]);
 			if (info.router.length == 0 && [serviceIPv4[@"Router"] isKindOfClass:[NSString class]]) {
 				info.router = serviceIPv4[@"Router"];
 			}
 		}
 
-		NSDictionary *airport = NHCopyDynamicDict(store, [NSString stringWithFormat:@"State:/Network/Interface/%@/AirPort", iface]);
+		NSDictionary *airport =
+		    NHCopyDynamicDict(store, [NSString stringWithFormat:@"State:/Network/Interface/%@/AirPort", iface]);
 		NSString *ssid = nil;
 		if ([airport[@"SSID_STR"] isKindOfClass:[NSString class]]) {
 			ssid = airport[@"SSID_STR"];
